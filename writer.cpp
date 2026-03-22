@@ -28,11 +28,15 @@ int main() {
     close(fd);
 
     SharedMem* shm = static_cast<SharedMem*>(ptr);
-    shm->command = 0;
+    // Only init writer-owned fields; do NOT zero command —
+    // the reader may have already written a command before we started
     shm->response = 0;
     shm->write_count = 0;
 
     std::cout << "Writer: waiting for commands..." << std::endl;
+    if (shm->command != 0) {
+        std::cout << "Writer: found pending command=" << shm->command << std::endl;
+    }
 
     while (true) {
         if (shm->command == 1) {

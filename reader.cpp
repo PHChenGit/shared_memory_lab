@@ -7,11 +7,16 @@
 #include "shared.h"
 
 int main() {
-    // Open existing shared memory (read-write so we can send commands)
-    int fd = shm_open(SHM_NAME, O_RDWR, 0666);
+    // Create or open shared memory (reader can start before writer)
+    int fd = shm_open(SHM_NAME, O_CREAT | O_RDWR, 0666);
     if (fd == -1) {
         perror("shm_open");
-        std::cerr << "Reader: make sure writer is running first" << std::endl;
+        return 1;
+    }
+
+    // ftruncate on an already-sized shm is a no-op, safe to call either way
+    if (ftruncate(fd, SHM_SIZE) == -1) {
+        perror("ftruncate");
         return 1;
     }
 
